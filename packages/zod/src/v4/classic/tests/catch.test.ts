@@ -1,3 +1,4 @@
+import vm from "node:vm";
 import { expect, expectTypeOf, test } from "vitest";
 import { z } from "zod/v4";
 
@@ -601,4 +602,18 @@ test("catch resolves the issues array on the async branch too", () => {
   );
 
   return expect(inner.catch("FB2").safeParseAsync("abc")).resolves.toMatchObject({ success: true, data: "FB" });
+});
+
+test("catch with async schema from another realm", async () => {
+  const inner = z.string();
+  (inner._zod as any).run = () => vm.runInNewContext('Promise.resolve({ value: "ok", issues: [] })');
+  const schema = z.catch(inner, "fallback");
+  await expect(schema.parseAsync("x")).resolves.toBe("ok");
+});
+
+test("catch with rejecting async schema from another realm", async () => {
+  const inner = z.string();
+  (inner._zod as any).run = () => vm.runInNewContext('Promise.reject(new Error("transform failed"))');
+  const schema = z.catch(inner, "fallback");
+  await expect(schema.parseAsync("x")).rejects.toThrow("transform failed");
 });
