@@ -4416,6 +4416,10 @@ export const $ZodCatch: core.$constructor<$ZodCatch> = /*@__PURE__*/ core.$const
     if (result instanceof Promise) {
       return result.then((result) => handleCatchResult(payload, result, def, ctx));
     }
+    const thenable = result as unknown as PromiseLike<ParsePayload>;
+    if (typeof thenable.then === "function") {
+      return Promise.resolve(thenable).then((result) => handleCatchResult(payload, result, def, ctx));
+    }
 
     return handleCatchResult(payload, result, def, ctx);
   };
